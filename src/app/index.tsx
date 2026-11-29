@@ -3,7 +3,7 @@ import { View, Text, TextInput, TouchableOpacity, StyleSheet, KeyboardAvoidingVi
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import * as SecureStore from 'expo-secure-store';
-import { BASE_URL } from '@/services/api';
+import { BASE_URL, readJsonResponse } from '@/services/api';
 
 export default function LoginScreen() {
   const router = useRouter();
@@ -11,9 +11,15 @@ export default function LoginScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
 
   const realizarLogin = async () => {
-    if (!email || !password) {
+    const nextErrors: { email?: string; password?: string } = {};
+    if (!email.trim()) nextErrors.email = '⚠ Preencha o e-mail corporativo.';
+    if (!password.trim()) nextErrors.password = '⚠ Preencha a senha.';
+    setFieldErrors(nextErrors);
+
+    if (Object.keys(nextErrors).length > 0) {
       Alert.alert('Atenção', 'Por favor, preencha o e-mail e a senha.');
       return;
     }
@@ -33,7 +39,7 @@ export default function LoginScreen() {
         }),
       });
 
-      const data = await response.json();
+      const data = await readJsonResponse(response);
 
       if (response.ok) {
         await SecureStore.setItemAsync('userToken', data.token);
@@ -53,6 +59,10 @@ export default function LoginScreen() {
 
         router.replace('/(tabs)/dashboard');
       } else {
+        setFieldErrors((prev) => ({
+          ...prev,
+          password: data.message ? `⚠ ${data.message}` : '⚠ Verifique e-mail e senha e tente novamente.',
+        }));
         Alert.alert('Erro', data.message || 'Credenciais inválidas.');
       }
     } catch (error) {
@@ -84,12 +94,20 @@ export default function LoginScreen() {
               <TextInput
                   style={styles.input}
                   placeholder="nome@empresa.com.br"
-                  placeholderTextColor="#9ca3af"
+                  placeholderTextColor="#4B5563"
                   keyboardType="email-address"
                   autoCapitalize="none"
                   value={email}
-                  onChangeText={setEmail}
+                  onChangeText={(value) => {
+                    setEmail(value);
+                    if (fieldErrors.email) {
+                      setFieldErrors((prev) => ({ ...prev, email: undefined }));
+                    }
+                  }}
               />
+              {!!fieldErrors.email && (
+                <Text style={styles.fieldError} accessibilityLiveRegion="polite">{fieldErrors.email}</Text>
+              )}
             </View>
 
             <View style={styles.inputGroup}>
@@ -98,15 +116,29 @@ export default function LoginScreen() {
                 <TextInput
                     style={styles.passwordInput}
                     placeholder="Digite sua senha"
-                    placeholderTextColor="#9ca3af"
+                    placeholderTextColor="#4B5563"
                     secureTextEntry={!mostrarSenha}
                     value={password}
-                    onChangeText={setPassword}
+                    onChangeText={(value) => {
+                      setPassword(value);
+                      if (fieldErrors.password) {
+                        setFieldErrors((prev) => ({ ...prev, password: undefined }));
+                      }
+                    }}
                 />
-                <TouchableOpacity style={styles.eyeIcon} onPress={() => setMostrarSenha(!mostrarSenha)}>
+                <TouchableOpacity
+                  style={styles.eyeIcon}
+                  onPress={() => setMostrarSenha(!mostrarSenha)}
+                  accessibilityRole="button"
+                  accessibilityLabel={mostrarSenha ? "Ocultar senha" : "Mostrar senha"}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                >
                   <Ionicons name={mostrarSenha ? 'eye-outline' : 'eye-off-outline'} size={24} color="#6b7280" />
                 </TouchableOpacity>
               </View>
+              {!!fieldErrors.password && (
+                <Text style={styles.fieldError} accessibilityLiveRegion="polite">{fieldErrors.password}</Text>
+              )}
             </View>
 
             <TouchableOpacity
@@ -114,6 +146,8 @@ export default function LoginScreen() {
                 activeOpacity={0.8}
                 onPress={realizarLogin}
                 disabled={loading}
+                accessibilityLabel={loading ? 'Entrando' : 'Entrar'}
+                accessibilityState={{ busy: loading, disabled: loading }}
             >
               {loading ? (
                   <ActivityIndicator color="#ffffff" />
@@ -139,7 +173,15 @@ const styles = StyleSheet.create({
   header: { alignItems: 'center', marginBottom: 48 },
   logoContainer: { marginBottom: 24, shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.1, shadowRadius: 12, elevation: 5 },
   logoBox: { width: 96, height: 96, backgroundColor: '#2563eb', borderRadius: 24, justifyContent: 'center', alignItems: 'center', position: 'relative' },
-  logoText: { color: '#ffffff', fontSize: 40, fontWeight: '900', fontStyle: 'italic' },
+  logoText: {
+    color: '#ffffff',
+    fontSize: 40,
+    fontWeight: '900',
+    fontStyle: 'italic',
+    width: 'auto',
+    overflow: 'visible',
+    paddingHorizontal: 4
+  },
   notificationDot: { position: 'absolute', top: 16, right: 16, width: 16, height: 16, backgroundColor: '#60a5fa', borderRadius: 8 },
   title: { fontSize: 30, fontWeight: '800', color: '#111827', letterSpacing: -0.5 },
   subtitle: { fontSize: 16, color: '#6b7280', fontWeight: '500', marginTop: 8 },
@@ -149,9 +191,10 @@ const styles = StyleSheet.create({
   input: { backgroundColor: '#f3f4f6', borderRadius: 16, paddingHorizontal: 20, paddingVertical: 16, fontSize: 16, color: '#1f2937' },
   passwordContainer: { position: 'relative', justifyContent: 'center' },
   passwordInput: { backgroundColor: '#f3f4f6', borderRadius: 16, paddingHorizontal: 20, paddingVertical: 16, paddingRight: 50, fontSize: 16, color: '#1f2937' },
-  eyeIcon: { position: 'absolute', right: 16, padding: 4 },
+  eyeIcon: { position: 'absolute', right: 8, width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   button: { backgroundColor: '#2563eb', borderRadius: 16, paddingVertical: 18, alignItems: 'center', marginTop: 8, shadowColor: '#2563eb', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.3, shadowRadius: 8, elevation: 4 },
   buttonText: { color: '#ffffff', fontSize: 18, fontWeight: 'bold' },
   footer: { marginTop: 32, alignItems: 'center' },
   forgotPassword: { color: '#2563eb', fontSize: 14, fontWeight: '700', textDecorationLine: 'underline' },
+  fieldError: { color: '#B91C1C', fontSize: 12, marginTop: 8, marginLeft: 4, fontWeight: '600' },
 });

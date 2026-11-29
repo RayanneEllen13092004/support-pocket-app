@@ -1,6 +1,6 @@
 ﻿import React, { useState, useEffect } from 'react';
 import { View, Text, TextInput, TouchableOpacity, ScrollView, StyleSheet, Dimensions, Alert, ActivityIndicator } from 'react-native';
-import { apiFetch } from '@/services/api';
+import { apiFetch, readJsonResponse } from '@/services/api';
 
 const { width } = Dimensions.get('window');
 const COLUMN_WIDTH = width * 0.85;
@@ -8,6 +8,7 @@ const COLUMN_WIDTH = width * 0.85;
 export default function KanbanScreen() {
     const [novaTarefa, setNovaTarefa] = useState('');
     const [loading, setLoading] = useState(false);
+    const [taskFormError, setTaskFormError] = useState<string | null>(null);
 
     // Tipagem <any> adicionada para resolver o erro "task: never"
     const [tarefas, setTarefas] = useState<any>({
@@ -24,7 +25,7 @@ export default function KanbanScreen() {
         try {
             const response = await apiFetch('/api/kanban');
             if (response.ok) {
-                const data = await response.json();
+                const data = await readJsonResponse(response);
                 setTarefas(data);
             }
         } catch (error) {
@@ -37,7 +38,11 @@ export default function KanbanScreen() {
     }, []);
 
     const adicionarTarefa = async () => {
-        if (!novaTarefa.trim()) return;
+        if (!novaTarefa.trim()) {
+            setTaskFormError('⚠ Digite o nome da tarefa para adicionar.');
+            return;
+        }
+        setTaskFormError(null);
         setLoading(true);
         try {
             const response = await apiFetch('/api/kanban', {
@@ -48,12 +53,15 @@ export default function KanbanScreen() {
 
             if (response.ok) {
                 setNovaTarefa('');
+                setTaskFormError(null);
                 carregarKanban();
             } else {
-                const payload = await response.json().catch(() => ({ message: 'Erro desconhecido' }));
+                const payload = await readJsonResponse(response).catch(() => ({ message: 'Erro desconhecido' }));
+                setTaskFormError(`⚠ ${payload.message || 'Não foi possível adicionar a tarefa.'}`);
                 Alert.alert('Erro', payload.message || 'Não foi possível adicionar a tarefa.');
             }
         } catch (error) {
+            setTaskFormError('⚠ Falha de conexão. Tente novamente.');
             Alert.alert('Erro de Conexão', 'Falha ao comunicar com o servidor.');
         } finally {
             setLoading(false);
@@ -132,7 +140,7 @@ export default function KanbanScreen() {
         const isEditing = editingTaskId === task.id;
 
         return (
-            <View key={task.id} style={[styles.taskCard, isDoneCol && { opacity: 0.8 }]}>
+            <View key={task.id} style={styles.taskCard}>
                 {isEditing ? (
                     <View>
                         <TextInput
@@ -142,10 +150,10 @@ export default function KanbanScreen() {
                             autoFocus
                         />
                         <View style={styles.editActions}>
-                            <TouchableOpacity onPress={() => setEditingTaskId(null)}>
+                            <TouchableOpacity onPress={() => setEditingTaskId(null)} style={styles.editActionButton}>
                                 <Text style={styles.cancelText}>Cancelar</Text>
                             </TouchableOpacity>
-                            <TouchableOpacity onPress={() => salvarEdicao(task.id)}>
+                            <TouchableOpacity onPress={() => salvarEdicao(task.id)} style={styles.editActionButton}>
                                 <Text style={styles.saveText}>Salvar</Text>
                             </TouchableOpacity>
                         </View>
@@ -159,10 +167,20 @@ export default function KanbanScreen() {
                                 </Text>
                             </View>
                             <View style={styles.cardTopActions}>
-                                <TouchableOpacity onPress={() => iniciarEdicao(task)}>
+                                <TouchableOpacity
+                            onPress={() => iniciarEdicao(task)}
+                            accessibilityRole="button"
+                            accessibilityLabel={`Editar tarefa ${task.title}`}
+                            style={styles.cardIconButton}
+                        >
                                     <Text style={styles.actionIconText}>✎</Text>
                                 </TouchableOpacity>
-                                <TouchableOpacity onPress={() => excluirTarefa(task.id)}>
+                                <TouchableOpacity
+                                    onPress={() => excluirTarefa(task.id)}
+                                    accessibilityRole="button"
+                                    accessibilityLabel={`Excluir tarefa ${task.title}`}
+                                    style={styles.cardIconButtonDelete}
+                                >
                                     <Text style={styles.actionIconTextDelete}>✕</Text>
                                 </TouchableOpacity>
                             </View>
@@ -171,7 +189,12 @@ export default function KanbanScreen() {
                         <View style={styles.cardActions}>
                             {task.status === 'todo' && <View />}
                             {task.status !== 'todo' && (
-                                <TouchableOpacity onPress={() => mudarStatus(task.id, task.status === 'done' ? 'doing' : 'todo')} style={styles.moveButton}>
+                                <TouchableOpacity
+                                    onPress={() => mudarStatus(task.id, task.status === 'done' ? 'doing' : 'todo')}
+                                    style={styles.moveButton}
+                                    accessibilityRole="button"
+                                    accessibilityLabel={`${task.status === 'done' ? 'Reabrir' : 'Voltar'} tarefa ${task.title}`}
+                                >
                                     <Text style={styles.moveButtonText}>{task.status === 'done' ? '← Reabrir' : '← Voltar'}</Text>
                                 </TouchableOpacity>
                             )}
@@ -179,9 +202,11 @@ export default function KanbanScreen() {
                             {task.status !== 'done' && (
                                 <TouchableOpacity
                                     onPress={() => mudarStatus(task.id, task.status === 'todo' ? 'doing' : 'done')}
-                                    style={task.status === 'todo' ? styles.moveButton : styles.moveButtonDone}
+                                    style={task.status === 'todo' ? styles.moveButtonAdvance : styles.moveButtonDone}
+                                    accessibilityRole="button"
+                                    accessibilityLabel={`${task.status === 'todo' ? 'Avançar' : 'Concluir'} tarefa ${task.title}`}
                                 >
-                                    <Text style={task.status === 'todo' ? styles.moveButtonText : styles.moveButtonDoneText}>
+                                    <Text style={task.status === 'todo' ? styles.moveButtonAdvanceText : styles.moveButtonDoneText}>
                                         {task.status === 'todo' ? 'Avançar →' : 'Concluir ✓'}
                                     </Text>
                                 </TouchableOpacity>
@@ -199,18 +224,39 @@ export default function KanbanScreen() {
             <View style={styles.header}>
                 <Text style={styles.headerTitle}>Meu Kanban</Text>
                 <Text style={styles.headerSubtitle}>Organize seus chamados escolares</Text>
+                <Text nativeID="kanban-task-name-label" style={styles.inputLabel}>Nome da tarefa</Text>
                 <View style={styles.formContainer}>
                     <TextInput
                         style={styles.input}
                         placeholder="Nova tarefa..."
-                        placeholderTextColor="#9ca3af"
+                        placeholderTextColor="#6B7280"
+                        accessibilityLabelledBy="kanban-task-name-label"
                         value={novaTarefa}
-                        onChangeText={setNovaTarefa}
+                        onChangeText={(value) => {
+                            setNovaTarefa(value);
+                            if (taskFormError) setTaskFormError(null);
+                        }}
                     />
-                    <TouchableOpacity style={styles.addButton} onPress={adicionarTarefa} disabled={loading}>
-                        {loading ? <ActivityIndicator color="#1d4ed8" size="small" /> : <Text style={styles.addButtonText}>+ Adicionar</Text>}
+                    <TouchableOpacity
+                        style={styles.addButton}
+                        onPress={adicionarTarefa}
+                        disabled={loading}
+                        accessibilityRole="button"
+                        accessibilityLabel="Adicionar nova tarefa"
+                    >
+                        {loading ? (
+                            <>
+                                <ActivityIndicator color="#DBEAFE" size="small" />
+                                <Text style={styles.addButtonText}>Adicionando tarefa</Text>
+                            </>
+                        ) : <Text style={styles.addButtonText}>+ Adicionar</Text>}
                     </TouchableOpacity>
                 </View>
+                {!!taskFormError && (
+                    <View style={styles.fieldErrorBox}>
+                        <Text style={styles.fieldError} accessibilityLiveRegion="polite">{taskFormError}</Text>
+                    </View>
+                )}
             </View>
 
             <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={COLUMN_WIDTH + 16} decelerationRate="fast" contentContainerStyle={styles.scrollContent}>
@@ -220,8 +266,13 @@ export default function KanbanScreen() {
                         <Text style={[styles.columnTitle, { color: '#475569' }]}>A FAZER</Text>
                         <View style={[styles.badge, { backgroundColor: '#f1f5f9' }]}><Text style={[styles.badgeText, { color: '#475569' }]}>{tarefas.todo?.length || 0}</Text></View>
                     </View>
-                    <ScrollView style={styles.taskList} showsVerticalScrollIndicator={false}>
+                    <ScrollView
+                        style={styles.taskList}
+                        showsVerticalScrollIndicator={false}
+                        accessibilityLabel={`Lista da coluna A fazer`}
+                    >
                         {tarefas.todo?.map((task: any) => renderTaskCard(task))}
+                        {(tarefas.todo?.length || 0) === 0 && <Text style={styles.emptyColumnText}>Nenhuma tarefa aqui</Text>}
                     </ScrollView>
                 </View>
 
@@ -230,8 +281,13 @@ export default function KanbanScreen() {
                         <Text style={[styles.columnTitle, { color: '#1d4ed8' }]}>EM ANDAMENTO</Text>
                         <View style={[styles.badge, { backgroundColor: '#dbeafe' }]}><Text style={[styles.badgeText, { color: '#1d4ed8' }]}>{tarefas.doing?.length || 0}</Text></View>
                     </View>
-                    <ScrollView style={styles.taskList} showsVerticalScrollIndicator={false}>
+                    <ScrollView
+                        style={styles.taskList}
+                        showsVerticalScrollIndicator={false}
+                        accessibilityLabel={`Lista da coluna Em andamento`}
+                    >
                         {tarefas.doing?.map((task: any) => renderTaskCard(task))}
+                        {(tarefas.doing?.length || 0) === 0 && <Text style={styles.emptyColumnText}>Nenhuma tarefa aqui</Text>}
                     </ScrollView>
                 </View>
 
@@ -240,8 +296,13 @@ export default function KanbanScreen() {
                         <Text style={[styles.columnTitle, { color: '#047857' }]}>CONCLUÍDO</Text>
                         <View style={[styles.badge, { backgroundColor: '#d1fae5' }]}><Text style={[styles.badgeText, { color: '#047857' }]}>{tarefas.done?.length || 0}</Text></View>
                     </View>
-                    <ScrollView style={styles.taskList} showsVerticalScrollIndicator={false}>
+                    <ScrollView
+                        style={styles.taskList}
+                        showsVerticalScrollIndicator={false}
+                        accessibilityLabel={`Lista da coluna Concluído`}
+                    >
                         {tarefas.done?.map((task: any) => renderTaskCard(task, true))}
+                        {(tarefas.done?.length || 0) === 0 && <Text style={styles.emptyColumnText}>Nenhuma tarefa aqui</Text>}
                     </ScrollView>
                 </View>
 
@@ -254,11 +315,12 @@ const styles = StyleSheet.create({
     container: { flex: 1, backgroundColor: '#f8fafc' },
     header: { backgroundColor: '#2563eb', paddingTop: 60, paddingHorizontal: 24, paddingBottom: 24, borderBottomLeftRadius: 24, borderBottomRightRadius: 24, shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.1, shadowRadius: 12, elevation: 5, marginBottom: 16 },
     headerTitle: { fontSize: 24, fontWeight: 'bold', color: '#ffffff' },
-    headerSubtitle: { fontSize: 14, color: '#dbeafe', marginTop: 4 },
+    headerSubtitle: { fontSize: 14, color: '#FFFFFF', marginTop: 4 },
+    inputLabel: { color: '#FFFFFF', fontSize: 13, fontWeight: '700', marginTop: 12, marginBottom: 8 },
     formContainer: { flexDirection: 'row', marginTop: 16, gap: 8 },
-    input: { flex: 1, backgroundColor: '#ffffff', borderRadius: 12, paddingHorizontal: 16, paddingVertical: 12, fontSize: 15, color: '#1e293b' },
-    addButton: { backgroundColor: '#ffffff', borderRadius: 12, paddingHorizontal: 16, justifyContent: 'center', alignItems: 'center', minWidth: 90 },
-    addButtonText: { color: '#1d4ed8', fontWeight: 'bold', fontSize: 14 },
+    input: { flex: 1, minHeight: 48, backgroundColor: '#ffffff', borderRadius: 12, paddingHorizontal: 16, paddingVertical: 12, fontSize: 15, color: '#1e293b' },
+    addButton: { backgroundColor: '#1D4ED8', borderRadius: 12, paddingHorizontal: 16, minHeight: 48, justifyContent: 'center', alignItems: 'center', minWidth: 48 },
+    addButtonText: { color: '#DBEAFE', fontWeight: 'bold', fontSize: 14 },
     scrollContent: { paddingHorizontal: 16, paddingBottom: 24, gap: 16 },
     column: { width: COLUMN_WIDTH, borderRadius: 24, padding: 16, borderWidth: 1, maxHeight: '100%' },
     colTodo: { backgroundColor: '#ffffff', borderColor: '#e2e8f0' },
@@ -269,24 +331,40 @@ const styles = StyleSheet.create({
     badge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12 },
     badgeText: { fontSize: 12, fontWeight: 'bold' },
     taskList: { flex: 1 },
+    emptyColumnText: { color: '#4B5563', fontSize: 13, paddingVertical: 10 },
     taskCard: { backgroundColor: '#ffffff', padding: 14, borderRadius: 16, borderWidth: 1, borderColor: '#e2e8f0', marginBottom: 12, shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.05, shadowRadius: 2, elevation: 1 },
 
     cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
     taskTitleContainer: { flex: 1, paddingRight: 12 },
     taskTitle: { fontSize: 14, fontWeight: '600', color: '#1e293b', marginBottom: 8 },
-    taskTitleDone: { textDecorationLine: 'line-through', color: '#94a3b8' },
-    cardTopActions: { flexDirection: 'row', gap: 12 },
-    actionIconText: { fontSize: 16, color: '#94a3b8' },
-    actionIconTextDelete: { fontSize: 16, color: '#ef4444' },
+    taskTitleDone: { textDecorationLine: 'line-through', color: '#4B5563' },
+    cardTopActions: { flexDirection: 'row', gap: 4 },
+    cardIconButton: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+    cardIconButtonDelete: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+    actionIconText: { fontSize: 16, color: '#4B5563' },
+    actionIconTextDelete: { fontSize: 16, color: '#B91C1C' },
 
-    editInput: { borderBottomWidth: 1, borderBottomColor: '#2563eb', fontSize: 14, color: '#1e293b', paddingVertical: 4, marginBottom: 12 },
+    editInput: { borderBottomWidth: 1, borderBottomColor: '#2563eb', fontSize: 14, color: '#1e293b', paddingVertical: 4, minHeight: 48, marginBottom: 12 },
     editActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 16 },
+    editActionButton: { minHeight: 48, minWidth: 48, justifyContent: 'center', alignItems: 'center' },
     cancelText: { color: '#64748b', fontSize: 13, fontWeight: 'bold' },
     saveText: { color: '#2563eb', fontSize: 13, fontWeight: 'bold' },
 
     cardActions: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 4, borderTopWidth: 1, borderTopColor: '#f1f5f9', paddingTop: 8 },
-    moveButton: { paddingVertical: 4, paddingHorizontal: 8 },
-    moveButtonText: { fontSize: 12, color: '#2563eb', fontWeight: 'bold' },
-    moveButtonDone: { paddingVertical: 4, paddingHorizontal: 8, backgroundColor: '#d1fae5', borderRadius: 6 },
-    moveButtonDoneText: { fontSize: 12, color: '#047857', fontWeight: 'bold' }
+    moveButton: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 8 },
+    moveButtonText: { fontSize: 12, color: '#1D4ED8', fontWeight: 'bold' },
+    moveButtonAdvance: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 12, backgroundColor: '#1D4ED8', borderRadius: 8 },
+    moveButtonAdvanceText: { fontSize: 12, color: '#DBEAFE', fontWeight: 'bold' },
+    moveButtonDone: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 12, backgroundColor: '#d1fae5', borderRadius: 8 },
+    moveButtonDoneText: { fontSize: 12, color: '#047857', fontWeight: 'bold' },
+    fieldErrorBox: {
+        marginTop: 8,
+        backgroundColor: '#FEF2F2',
+        borderWidth: 1,
+        borderColor: '#FECACA',
+        borderRadius: 8,
+        paddingHorizontal: 10,
+        paddingVertical: 8,
+    },
+    fieldError: { color: '#B91C1C', fontSize: 12, fontWeight: '600' }
 });

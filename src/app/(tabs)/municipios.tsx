@@ -3,7 +3,7 @@ import { View, Text, TextInput, TouchableOpacity, StyleSheet, FlatList, Activity
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import * as SecureStore from 'expo-secure-store';
-import { apiFetch } from '../../services/api';
+import { apiFetch, readJsonResponse } from '../../services/api';
 
 type Municipio = {
     id: number;
@@ -30,7 +30,7 @@ export default function MunicipiosScreen() {
         try {
             const response = await apiFetch('/api/municipios');
             if (!response.ok) return;
-            const data = await response.json();
+            const data = await readJsonResponse(response);
             setMunicipios(Array.isArray(data) ? data : []);
         } catch (error) {
             console.error(error);
@@ -74,7 +74,7 @@ export default function MunicipiosScreen() {
                 fecharFormulario();
                 carregarMunicipios();
             } else {
-                const payload = await response.json().catch(() => ({}));
+                const payload = await readJsonResponse(response);
                 Alert.alert('Erro', payload.message || 'Não foi possível salvar.');
             }
         } catch (error) {
@@ -162,12 +162,22 @@ export default function MunicipiosScreen() {
                         {/* Ações do Supervisor */}
                         {userRole === 'supervisor' && (
                             <View style={styles.cardActions}>
-                                <TouchableOpacity onPress={() => abrirEdicao(item)} style={styles.actionBtn}>
+                                <TouchableOpacity
+                                    onPress={() => abrirEdicao(item)}
+                                    style={styles.actionBtn}
+                                    accessibilityRole="button"
+                                    accessibilityLabel={`Editar município ${item.name}`}
+                                >
                                     <Ionicons name="pencil" size={16} color="#64748b" />
                                 </TouchableOpacity>
                                 {!isDesativado && (
-                                    <TouchableOpacity onPress={() => confirmarDesativacao(item.id, item.name)} style={styles.actionBtn}>
-                                        <Ionicons name="power" size={16} color="#ef4444" />
+                                    <TouchableOpacity
+                                        onPress={() => confirmarDesativacao(item.id, item.name)}
+                                        style={styles.actionBtn}
+                                        accessibilityRole="button"
+                                        accessibilityLabel={`Desativar município ${item.name}`}
+                                    >
+                                        <Ionicons name="power" size={16} color="#B91C1C" />
                                     </TouchableOpacity>
                                 )}
                             </View>
@@ -192,6 +202,8 @@ export default function MunicipiosScreen() {
                             style={styles.addButton}
                             onPress={() => showForm ? fecharFormulario() : setShowForm(true)}
                             activeOpacity={0.8}
+                            accessibilityRole="button"
+                            accessibilityLabel={showForm ? 'Fechar formulário de município' : 'Adicionar município'}
                         >
                             <Text style={styles.addButtonText}>{showForm ? '×' : '+'}</Text>
                         </TouchableOpacity>
@@ -201,17 +213,34 @@ export default function MunicipiosScreen() {
                 <View style={styles.statsBox}>
                     <Text style={styles.statsLabel}>Total de Ativos</Text>
                     <View style={styles.statsNumberRow}>
-                        <Ionicons name="stats-chart" size={20} color="#bfdbfe" />
+                        <Ionicons
+                            name="stats-chart"
+                            size={20}
+                            color="#FFFFFF"
+                            accessible={false}
+                            importantForAccessibility="no"
+                            accessibilityElementsHidden
+                        />
                         <Text style={styles.statsNumber}>{municipios.filter(m => m.is_active !== false && m.is_active !== 0).length}</Text>
                     </View>
                 </View>
 
+                <Text nativeID="municipio-search-label" style={styles.searchLabel}>Buscar município</Text>
                 <View style={styles.searchContainer}>
-                    <Ionicons name="search" size={20} color="#94a3b8" style={styles.searchIcon} />
+                    <Ionicons
+                        name="search"
+                        size={20}
+                        color="#6B7280"
+                        style={styles.searchIcon}
+                        accessible={false}
+                        importantForAccessibility="no"
+                        accessibilityElementsHidden
+                    />
                     <TextInput
                         style={styles.searchInput}
                         placeholder="Buscar município..."
-                        placeholderTextColor="#94a3b8"
+                        placeholderTextColor="#6B7280"
+                        accessibilityLabelledBy="municipio-search-label"
                         value={busca}
                         onChangeText={setBusca}
                     />
@@ -228,7 +257,7 @@ export default function MunicipiosScreen() {
                         <TextInput
                             style={styles.input}
                             placeholder="Ex: Maceió"
-                            placeholderTextColor="#94a3b8"
+                            placeholderTextColor="#6B7280"
                             value={novoNome}
                             onChangeText={setNovoNome}
                         />
@@ -240,7 +269,7 @@ export default function MunicipiosScreen() {
                         <TextInput
                             style={[styles.input, styles.textArea]}
                             placeholder="Regras para este município..."
-                            placeholderTextColor="#94a3b8"
+                            placeholderTextColor="#6B7280"
                             multiline
                             numberOfLines={3}
                             textAlignVertical="top"
@@ -285,7 +314,7 @@ export default function MunicipiosScreen() {
                     columnWrapperStyle={styles.row}
                     ListEmptyComponent={
                         <View style={styles.emptyContainer}>
-                            <Text style={styles.emptyText}>Nenhum município encontrado.</Text>
+                            <Text style={styles.emptyText}>Nenhum município encontrado. Confira o nome ou apague a busca.</Text>
                         </View>
                     }
                 />
@@ -299,22 +328,23 @@ const styles = StyleSheet.create({
     header: { backgroundColor: '#2563eb', paddingTop: 60, paddingHorizontal: 24, paddingBottom: 24, borderBottomLeftRadius: 24, borderBottomRightRadius: 24, elevation: 5, marginBottom: 16 },
     headerTopRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
     headerTitle: { fontSize: 28, fontWeight: 'bold', color: '#ffffff' },
-    headerSubtitle: { fontSize: 14, color: '#dbeafe', marginTop: 4 },
-    addButton: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' },
-    addButtonText: { color: '#ffffff', fontSize: 24, fontWeight: 'bold', lineHeight: 24 },
-    statsBox: { backgroundColor: 'rgba(255,255,255,0.15)', borderRadius: 16, padding: 12, alignItems: 'center', marginTop: 20, alignSelf: 'center', width: '100%', maxWidth: 200, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
-    statsLabel: { fontSize: 10, textTransform: 'uppercase', color: '#dbeafe', fontWeight: 'bold', letterSpacing: 1 },
+    headerSubtitle: { fontSize: 14, color: '#FFFFFF', marginTop: 4 },
+    addButton: { width: 48, height: 48, borderRadius: 24, backgroundColor: '#1D4ED8', alignItems: 'center', justifyContent: 'center' },
+    addButtonText: { color: '#DBEAFE', fontSize: 24, fontWeight: 'bold', lineHeight: 24 },
+    statsBox: { backgroundColor: '#1D4ED8', borderRadius: 16, padding: 12, alignItems: 'center', marginTop: 20, alignSelf: 'center', width: '100%', maxWidth: 200, borderWidth: 1, borderColor: '#1D4ED8' },
+    statsLabel: { fontSize: 10, textTransform: 'uppercase', color: '#DBEAFE', fontWeight: 'bold', letterSpacing: 1 },
     statsNumberRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
     statsNumber: { fontSize: 28, fontWeight: '900', color: '#ffffff' },
-    searchContainer: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#ffffff', borderRadius: 12, marginTop: 20, paddingHorizontal: 12 },
+    searchLabel: { fontSize: 13, fontWeight: '700', color: '#FFFFFF', marginTop: 16, marginBottom: 8 },
+    searchContainer: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#ffffff', borderRadius: 12, marginTop: 0, paddingHorizontal: 12, minHeight: 48 },
     searchIcon: { marginRight: 8 },
-    searchInput: { flex: 1, paddingVertical: 12, fontSize: 15, color: '#1e293b' },
+    searchInput: { flex: 1, minHeight: 48, paddingVertical: 12, fontSize: 15, color: '#1e293b' },
     formCard: { marginHorizontal: 16, marginBottom: 16, backgroundColor: '#ffffff', borderRadius: 16, padding: 14, borderWidth: 1, borderColor: '#e2e8f0', gap: 10 },
     formTitle: { fontSize: 16, fontWeight: 'bold', color: '#0f172a' },
-    input: { backgroundColor: '#f8fafc', borderRadius: 12, borderWidth: 1, borderColor: '#e2e8f0', paddingHorizontal: 12, paddingVertical: 10, color: '#0f172a' },
+    input: { backgroundColor: '#f8fafc', borderRadius: 12, borderWidth: 1, borderColor: '#e2e8f0', paddingHorizontal: 12, paddingVertical: 10, minHeight: 48, color: '#0f172a' },
     textArea: { minHeight: 80 },
     formActions: { flexDirection: 'row', gap: 8, justifyContent: 'flex-end' },
-    formButton: { backgroundColor: '#2563eb', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10 },
+    formButton: { backgroundColor: '#2563eb', borderRadius: 12, paddingHorizontal: 14, minHeight: 48, justifyContent: 'center' },
     formButtonText: { color: '#ffffff', fontWeight: 'bold' },
     formButtonSecondary: { backgroundColor: '#e2e8f0' },
     formButtonSecondaryText: { color: '#334155', fontWeight: 'bold' },
@@ -333,15 +363,15 @@ const styles = StyleSheet.create({
     cardTopBar: { height: 4, width: '100%' },
     cardContent: { padding: 12, flex: 1, justifyContent: 'space-between' },
     cardTitle: { fontSize: 14, fontWeight: 'bold', color: '#1e293b', marginBottom: 8 },
-    anchorBadge: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#fef2f2', paddingHorizontal: 6, paddingVertical: 4, borderRadius: 6, alignSelf: 'flex-start' },
-    anchorDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#dc2626', marginRight: 4 },
-    anchorText: { fontSize: 10, fontWeight: 'bold', color: '#dc2626' },
+    anchorBadge: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#FEF2F2', paddingHorizontal: 6, paddingVertical: 4, borderRadius: 6, alignSelf: 'flex-start' },
+    anchorDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#B91C1C', marginRight: 4 },
+    anchorText: { fontSize: 10, fontWeight: 'bold', color: '#B91C1C' },
 
     // Rodapé do Cartão e Botões de Ação
     cardFooter: { marginTop: 12, paddingTop: 8, borderTopWidth: 1, borderTopColor: '#f1f5f9', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
     cardFooterText: { fontSize: 11, fontWeight: 'bold', color: '#2563eb' },
     cardActions: { flexDirection: 'row', gap: 8 },
-    actionBtn: { padding: 4 },
+    actionBtn: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
 
     emptyContainer: { padding: 40, alignItems: 'center' },
     emptyText: { color: '#64748b', fontSize: 14 }

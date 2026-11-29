@@ -4,7 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as SecureStore from 'expo-secure-store';
 import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system/legacy';
-import { apiFetch, BASE_URL } from '../../services/api';
+import { apiFetch, BASE_URL, readJsonResponse } from '../../services/api';
 import { ActivityIndicator, Alert, Linking, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 
@@ -42,7 +42,7 @@ export default function MunicipioDetalhesScreen() {
             } else {
                 const userResponse = await apiFetch('/api/user');
                 if (userResponse.ok) {
-                    const userData = await userResponse.json();
+                    const userData = await readJsonResponse(userResponse);
                     const fetchedRole = userData?.role ?? null;
                     setUserRole(fetchedRole);
                     if (fetchedRole) {
@@ -58,7 +58,7 @@ export default function MunicipioDetalhesScreen() {
                 return;
             }
 
-            const payload = await response.json();
+            const payload = await readJsonResponse(response);
             setMunicipality(payload as MunicipalityDetails);
 
         } catch (error) {
@@ -98,7 +98,7 @@ export default function MunicipioDetalhesScreen() {
                             });
 
                             if (!response.ok) {
-                                const payload = await response.json().catch(() => ({}));
+                                const payload = await readJsonResponse(response);
                                 Alert.alert('Erro', payload.message || 'Não foi possível excluir o documento.');
                                 return;
                             }
@@ -211,7 +211,12 @@ export default function MunicipioDetalhesScreen() {
     return (
         <View style={styles.container}>
             <View style={styles.header}>
-                <TouchableOpacity style={styles.backButton} onPress={() => router.navigate('/municipios')}>
+                <TouchableOpacity
+                    style={styles.backButton}
+                    onPress={() => router.navigate('/municipios')}
+                    accessibilityRole="button"
+                    accessibilityLabel="Voltar para municípios"
+                >
                     <Ionicons name="chevron-back" size={20} color="#dbeafe" />
                     <Text style={styles.backText}>Voltar</Text>
                 </TouchableOpacity>
@@ -239,7 +244,7 @@ export default function MunicipioDetalhesScreen() {
                         <View style={[styles.cardHeader, styles.cardHeaderRed]}>
                             <View style={styles.headerRow}>
                                 <View style={[styles.cardDot, { backgroundColor: '#dc2626' }]} />
-                                <Text style={styles.cardTitleRed}>INSTRUÇÕES DO ÂNCORA</Text>
+                                <Text style={styles.cardTitleRed}>INSTRUÇÕES DA ÂNCORA</Text>
                             </View>
                         </View>
                         <View style={styles.cardBody}>
@@ -302,6 +307,8 @@ export default function MunicipioDetalhesScreen() {
                                         style={styles.documentMainAction}
                                         onPress={() => baixarDocumento(document.download_url)}
                                         activeOpacity={0.8}
+                                        accessibilityRole="button"
+                                        accessibilityLabel={`Visualizar ou baixar documento ${document.name}`}
                                     >
                                         <View style={styles.documentInfo}>
                                             <Ionicons name="document-text-outline" size={18} color="#2563eb" />
@@ -317,6 +324,8 @@ export default function MunicipioDetalhesScreen() {
                                             style={styles.deleteButton}
                                             onPress={() => removerDocumento(document.id)}
                                             activeOpacity={0.8}
+                                            accessibilityRole="button"
+                                            accessibilityLabel={`Excluir documento ${document.name}`}
                                         >
                                             <Ionicons name="trash-outline" size={18} color="#dc2626" />
                                         </TouchableOpacity>
@@ -335,16 +344,16 @@ const styles = StyleSheet.create({
     container: { flex: 1, backgroundColor: '#f8fafc' },
     loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center' },
     header: { backgroundColor: '#2563eb', paddingTop: 50, paddingHorizontal: 24, paddingBottom: 24, borderBottomLeftRadius: 24, borderBottomRightRadius: 24, elevation: 5 },
-    backButton: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.1)', paddingVertical: 6, paddingHorizontal: 10, borderRadius: 8, alignSelf: 'flex-start', marginBottom: 16 },
+    backButton: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#1D4ED8', minHeight: 48, paddingVertical: 6, paddingHorizontal: 12, borderRadius: 8, alignSelf: 'flex-start', marginBottom: 16 },
     backText: { color: '#dbeafe', fontWeight: 'bold', marginLeft: 4 },
     title: { fontSize: 28, fontWeight: 'bold', color: '#ffffff' },
-    subtitle: { fontSize: 14, color: '#dbeafe', marginTop: 4 },
+    subtitle: { fontSize: 14, color: '#FFFFFF', marginTop: 4 },
     badgeContainer: { marginTop: 12 },
     badge: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16, alignSelf: 'flex-start', borderWidth: 1 },
-    badgeRed: { backgroundColor: 'rgba(239,68,68,0.2)', borderColor: 'rgba(254,202,202,0.3)' },
+    badgeRed: { backgroundColor: '#FEF2F2', borderColor: '#FECACA' },
     badgeGreen: { backgroundColor: 'rgba(16,185,129,0.2)', borderColor: 'rgba(167,243,208,0.3)' },
     badgeDot: { width: 6, height: 6, borderRadius: 3, marginRight: 6 },
-    badgeTextRed: { fontSize: 11, fontWeight: 'bold', color: '#fee2e2' },
+    badgeTextRed: { fontSize: 11, fontWeight: 'bold', color: '#B91C1C' },
     badgeTextGreen: { fontSize: 11, fontWeight: 'bold', color: '#d1fae5' },
     content: { padding: 16, gap: 16, paddingBottom: 40 },
     card: { borderRadius: 16, borderWidth: 1, overflow: 'hidden' },
@@ -368,7 +377,7 @@ const styles = StyleSheet.create({
         backgroundColor: '#2563eb',
         borderRadius: 8,
         paddingHorizontal: 10,
-        paddingVertical: 6,
+        minHeight: 48,
     },
     uploadButtonDisabled: { opacity: 0.7 },
     uploadButtonText: { color: '#ffffff', fontSize: 12, fontWeight: 'bold' },
@@ -391,12 +400,13 @@ const styles = StyleSheet.create({
         justifyContent: 'space-between',
         alignItems: 'center',
         flex: 1,
+        minHeight: 48,
     },
     documentInfo: { flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1, marginRight: 8 },
     documentName: { color: '#1e293b', fontSize: 13, flex: 1 },
     deleteButton: {
-        width: 32,
-        height: 32,
+        width: 48,
+        height: 48,
         justifyContent: 'center',
         alignItems: 'center',
         borderRadius: 8,

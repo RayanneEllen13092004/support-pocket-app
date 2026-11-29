@@ -35,6 +35,7 @@ export default function SnippetsScreen() {
     const [copiedId, setCopiedId] = useState<number | null>(null);
     const [showForm, setShowForm] = useState(false);
     const [editingId, setEditingId] = useState<number | null>(null);
+    const [formErrors, setFormErrors] = useState<{ title?: string; body?: string }>({});
     const [newSnippet, setNewSnippet] = useState({
         title: '',
         category: '',
@@ -48,7 +49,12 @@ export default function SnippetsScreen() {
     };
 
     const salvarSnippet = () => {
-        if (!newSnippet.title.trim() || !newSnippet.body.trim()) {
+        const nextErrors: { title?: string; body?: string } = {};
+        if (!newSnippet.title.trim()) nextErrors.title = '⚠ Preencha o título do snippet.';
+        if (!newSnippet.body.trim()) nextErrors.body = '⚠ Preencha o texto do snippet.';
+        setFormErrors(nextErrors);
+
+        if (Object.keys(nextErrors).length > 0) {
             return;
         }
 
@@ -66,6 +72,7 @@ export default function SnippetsScreen() {
         );
 
         setNewSnippet({ title: '', category: '', body: '' });
+        setFormErrors({});
         setShowForm(false);
         setEditingId(null);
     };
@@ -78,6 +85,7 @@ export default function SnippetsScreen() {
         });
         setEditingId(snippet.id);
         setShowForm(true);
+        setFormErrors({});
     };
 
     const renderSnippet = ({ item: snippet }: { item: Snippet }) => (
@@ -93,6 +101,8 @@ export default function SnippetsScreen() {
                         style={styles.iconButton}
                         onPress={() => abrirEdicao(snippet)}
                         activeOpacity={0.8}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Editar snippet ${snippet.title}`}
                     >
                         <Text style={styles.iconButtonText}>✎</Text>
                     </TouchableOpacity>
@@ -101,6 +111,8 @@ export default function SnippetsScreen() {
                         style={styles.copyButton}
                         onPress={() => copiarSnippet(snippet)}
                         activeOpacity={0.8}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Copiar snippet ${snippet.title}`}
                     >
                         <Text style={styles.copyButtonText}>
                             {copiedId === snippet.id ? 'Copiado!' : 'Copiar'}
@@ -126,6 +138,8 @@ export default function SnippetsScreen() {
                         style={styles.addButton}
                         onPress={() => setShowForm((prev) => !prev)}
                         activeOpacity={0.8}
+                        accessibilityRole="button"
+                        accessibilityLabel="Criar novo snippet"
                     >
                         <Text style={styles.addButtonText}>+</Text>
                     </TouchableOpacity>
@@ -135,30 +149,48 @@ export default function SnippetsScreen() {
             {showForm && (
                 <View style={styles.formCard}>
                     <Text style={styles.formTitle}>{editingId ? 'Editar snippet' : 'Novo snippet'}</Text>
+                    <Text nativeID="snippet-title-label" style={styles.inputLabel}>Título</Text>
                     <TextInput
                         style={styles.input}
                         placeholder="Título"
-                        placeholderTextColor="#94a3b8"
+                        placeholderTextColor="#4B5563"
+                        accessibilityLabelledBy="snippet-title-label"
                         value={newSnippet.title}
-                        onChangeText={(value) => setNewSnippet((prev) => ({ ...prev, title: value }))}
+                        onChangeText={(value) => {
+                            setNewSnippet((prev) => ({ ...prev, title: value }));
+                            if (formErrors.title) setFormErrors((prev) => ({ ...prev, title: undefined }));
+                        }}
                     />
+                    {!!formErrors.title && (
+                        <Text style={styles.inlineError} accessibilityLiveRegion="polite">{formErrors.title}</Text>
+                    )}
+                    <Text nativeID="snippet-category-label" style={styles.inputLabel}>Categoria</Text>
                     <TextInput
                         style={styles.input}
                         placeholder="Categoria"
-                        placeholderTextColor="#94a3b8"
+                        placeholderTextColor="#4B5563"
+                        accessibilityLabelledBy="snippet-category-label"
                         value={newSnippet.category}
                         onChangeText={(value) => setNewSnippet((prev) => ({ ...prev, category: value }))}
                     />
+                    <Text nativeID="snippet-body-label" style={styles.inputLabel}>Texto do snippet</Text>
                     <TextInput
                         style={[styles.input, styles.textArea]}
                         placeholder="Texto do snippet"
-                        placeholderTextColor="#94a3b8"
+                        placeholderTextColor="#4B5563"
+                        accessibilityLabelledBy="snippet-body-label"
                         multiline
                         numberOfLines={4}
                         textAlignVertical="top"
                         value={newSnippet.body}
-                        onChangeText={(value) => setNewSnippet((prev) => ({ ...prev, body: value }))}
+                        onChangeText={(value) => {
+                            setNewSnippet((prev) => ({ ...prev, body: value }));
+                            if (formErrors.body) setFormErrors((prev) => ({ ...prev, body: undefined }));
+                        }}
                     />
+                    {!!formErrors.body && (
+                        <Text style={styles.inlineError} accessibilityLiveRegion="polite">{formErrors.body}</Text>
+                    )}
                     <View style={styles.formActions}>
                         <TouchableOpacity
                             style={[styles.formButton, styles.formButtonSecondary]}
@@ -166,8 +198,11 @@ export default function SnippetsScreen() {
                                 setShowForm(false);
                                 setEditingId(null);
                                 setNewSnippet({ title: '', category: '', body: '' });
+                                setFormErrors({});
                             }}
                             activeOpacity={0.8}
+                            accessibilityRole="button"
+                            accessibilityLabel="Cancelar edição ou criação do snippet"
                         >
                             <Text style={styles.formButtonSecondaryText}>Cancelar</Text>
                         </TouchableOpacity>
@@ -176,6 +211,8 @@ export default function SnippetsScreen() {
                             style={styles.formButton}
                             onPress={salvarSnippet}
                             activeOpacity={0.8}
+                            accessibilityRole="button"
+                            accessibilityLabel="Salvar snippet"
                         >
                             <Text style={styles.formButtonText}>Salvar</Text>
                         </TouchableOpacity>
@@ -211,17 +248,17 @@ const styles = StyleSheet.create({
         marginBottom: 16
     },
     headerTopRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
-    headerSubtitle: { fontSize: 14, color: '#dbeafe' },
+    headerSubtitle: { fontSize: 14, color: '#FFFFFF' },
     headerTitle: { fontSize: 28, fontWeight: 'bold', color: '#ffffff', marginTop: 2 },
     addButton: {
-        width: 40,
-        height: 40,
-        borderRadius: 20,
-        backgroundColor: 'rgba(255,255,255,0.18)',
+        width: 48,
+        height: 48,
+        borderRadius: 24,
+        backgroundColor: '#1D4ED8',
         alignItems: 'center',
         justifyContent: 'center'
     },
-    addButtonText: { color: '#ffffff', fontSize: 24, fontWeight: 'bold', lineHeight: 24 },
+    addButtonText: { color: '#DBEAFE', fontSize: 24, fontWeight: 'bold', lineHeight: 24 },
     formCard: {
         marginHorizontal: 16,
         marginBottom: 16,
@@ -233,6 +270,7 @@ const styles = StyleSheet.create({
         gap: 10
     },
     formTitle: { fontSize: 16, fontWeight: 'bold', color: '#0f172a' },
+    inputLabel: { fontSize: 13, fontWeight: '700', color: '#334155', marginTop: 2 },
     input: {
         backgroundColor: '#f8fafc',
         borderRadius: 12,
@@ -240,6 +278,7 @@ const styles = StyleSheet.create({
         borderColor: '#e2e8f0',
         paddingHorizontal: 12,
         paddingVertical: 10,
+        minHeight: 48,
         color: '#0f172a'
     },
     textArea: { minHeight: 100 },
@@ -248,7 +287,9 @@ const styles = StyleSheet.create({
         backgroundColor: '#2563eb',
         borderRadius: 12,
         paddingHorizontal: 14,
-        paddingVertical: 10
+        minHeight: 48,
+        justifyContent: 'center',
+        alignItems: 'center'
     },
     formButtonText: { color: '#ffffff', fontWeight: 'bold' },
     formButtonSecondary: { backgroundColor: '#e2e8f0' },
@@ -266,10 +307,10 @@ const styles = StyleSheet.create({
     cardInfo: { flex: 1 },
     cardActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     title: { fontSize: 16, fontWeight: 'bold', color: '#111827' },
-    category: { fontSize: 12, color: '#6b7280', marginTop: 3 },
+    category: { fontSize: 12, color: '#4B5563', backgroundColor: '#F3F4F6', alignSelf: 'flex-start', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4, marginTop: 3 },
     iconButton: {
-        width: 34,
-        height: 34,
+        width: 48,
+        height: 48,
         borderRadius: 9,
         backgroundColor: '#e2e8f0',
         alignItems: 'center',
@@ -277,11 +318,15 @@ const styles = StyleSheet.create({
     },
     iconButtonText: { color: '#334155', fontSize: 16, fontWeight: 'bold', lineHeight: 16 },
     copyButton: {
+        minWidth: 48,
+        minHeight: 48,
         backgroundColor: '#2563eb',
         borderRadius: 10,
         paddingHorizontal: 12,
-        paddingVertical: 8
+        justifyContent: 'center',
+        alignItems: 'center'
     },
     copyButtonText: { color: '#ffffff', fontSize: 12, fontWeight: 'bold' },
-    body: { fontSize: 14, color: '#4b5563', marginTop: 10, lineHeight: 20 }
+    body: { fontSize: 14, color: '#4b5563', marginTop: 10, lineHeight: 20 },
+    inlineError: { color: '#B91C1C', fontSize: 12, fontWeight: '600' }
 });

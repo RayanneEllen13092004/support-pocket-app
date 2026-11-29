@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
-import { apiFetch } from '../../services/api';
+import { apiFetch, readJsonResponse } from '../../services/api';
 
 type School = {
     id: number;
@@ -68,7 +68,7 @@ export default function RegistroScreen() {
                 return;
             }
 
-            const data = await response.json();
+            const data = await readJsonResponse(response);
             setSchools(Array.isArray(data) ? data : []);
 
         } catch (error) {
@@ -113,7 +113,7 @@ export default function RegistroScreen() {
                 })
             });
 
-            const data = await response.json();
+            const data = await readJsonResponse(response);
 
             if (!response.ok) {
                 if (data.errors) {
@@ -179,7 +179,14 @@ export default function RegistroScreen() {
                             <Text style={styles.selectTriggerText} numberOfLines={1}>
                                 {schoolName}
                             </Text>
-                            <Text style={styles.selectTriggerIcon}>{isSchoolListOpen ? '▲' : '▼'}</Text>
+                            <Text
+                                style={styles.selectTriggerIcon}
+                                accessible={false}
+                                importantForAccessibility="no"
+                                accessibilityElementsHidden
+                            >
+                                {isSchoolListOpen ? '▲' : '▼'}
+                            </Text>
                         </TouchableOpacity>
 
                         {isSchoolListOpen && (
@@ -187,7 +194,7 @@ export default function RegistroScreen() {
                                 <TextInput
                                     style={styles.schoolSearchInput}
                                     placeholder="Buscar escola..."
-                                    placeholderTextColor="#94a3b8"
+                                    placeholderTextColor="#6B7280"
                                     value={schoolQuery}
                                     onChangeText={setSchoolQuery}
                                 />
@@ -224,7 +231,7 @@ export default function RegistroScreen() {
                         )}
                     </View>
                 )}
-                {!!errors.schoolId && <Text style={styles.inlineError}>{errors.schoolId}</Text>}
+                {!!errors.schoolId && <Text style={styles.inlineError} accessibilityLiveRegion="polite">⚠ {errors.schoolId}</Text>}
 
                 <Text style={styles.label}>Perfil</Text>
                 <View style={styles.optionRow}>
@@ -234,12 +241,15 @@ export default function RegistroScreen() {
                             style={[styles.chip, form.profile === item && styles.chipSelected]}
                             onPress={() => handleChange('profile', item)}
                             activeOpacity={0.8}
+                            accessibilityState={{ selected: form.profile === item }}
                         >
-                            <Text style={[styles.chipText, form.profile === item && styles.chipTextSelected]}>{item}</Text>
+                            <Text style={[styles.chipText, form.profile === item && styles.chipTextSelected]}>
+                                {form.profile === item ? `✓ ${item}` : item}
+                            </Text>
                         </TouchableOpacity>
                     ))}
                 </View>
-                {!!errors.profile && <Text style={styles.inlineError}>{errors.profile}</Text>}
+                {!!errors.profile && <Text style={styles.inlineError} accessibilityLiveRegion="polite">⚠ {errors.profile}</Text>}
 
                 <Text style={styles.label}>Módulo</Text>
                 <View style={styles.optionRow}>
@@ -249,25 +259,28 @@ export default function RegistroScreen() {
                             style={[styles.chip, form.module === item && styles.chipSelected]}
                             onPress={() => handleChange('module', item)}
                             activeOpacity={0.8}
+                            accessibilityState={{ selected: form.module === item }}
                         >
-                            <Text style={[styles.chipText, form.module === item && styles.chipTextSelected]}>{item}</Text>
+                            <Text style={[styles.chipText, form.module === item && styles.chipTextSelected]}>
+                                {form.module === item ? `✓ ${item}` : item}
+                            </Text>
                         </TouchableOpacity>
                     ))}
                 </View>
-                {!!errors.module && <Text style={styles.inlineError}>{errors.module}</Text>}
+                {!!errors.module && <Text style={styles.inlineError} accessibilityLiveRegion="polite">⚠ {errors.module}</Text>}
 
                 <Text style={styles.label}>Descrição</Text>
                 <TextInput
                     style={[styles.input, styles.textArea]}
                     placeholder="Descreva o atendimento"
-                    placeholderTextColor="#94a3b8"
+                    placeholderTextColor="#4B5563"
                     multiline
                     numberOfLines={4}
                     value={form.description}
                     onChangeText={(value) => handleChange('description', value)}
                     textAlignVertical="top"
                 />
-                {!!errors.description && <Text style={styles.inlineError}>{errors.description}</Text>}
+                {!!errors.description && <Text style={styles.inlineError} accessibilityLiveRegion="polite">⚠ {errors.description}</Text>}
 
                 <TouchableOpacity
                     style={[styles.submitButton, saving && styles.submitButtonDisabled]}
@@ -297,7 +310,7 @@ const styles = StyleSheet.create({
         borderBottomLeftRadius: 24,
         borderBottomRightRadius: 24
     },
-    headerSubtitle: { fontSize: 14, color: '#dbeafe' },
+    headerSubtitle: { fontSize: 14, color: '#FFFFFF' },
     headerTitle: { fontSize: 28, fontWeight: 'bold', color: '#ffffff', marginTop: 2 },
     errorBox: {
         marginHorizontal: 16,
@@ -309,7 +322,7 @@ const styles = StyleSheet.create({
         padding: 12
     },
     errorTitle: { color: '#b91c1c', fontWeight: 'bold', fontSize: 13 },
-    errorItem: { color: '#dc2626', marginTop: 4, fontSize: 13 },
+    errorItem: { color: '#B91C1C', marginTop: 4, fontSize: 13 },
     form: { paddingHorizontal: 16, paddingTop: 16, gap: 10 },
     label: { fontSize: 14, fontWeight: 'bold', color: '#334155', marginTop: 2 },
     loadingWrapper: { paddingVertical: 14 },
@@ -318,6 +331,7 @@ const styles = StyleSheet.create({
         borderRadius: 12,
         paddingHorizontal: 12,
         paddingVertical: 12,
+        minHeight: 48,
         borderWidth: 1,
         borderColor: '#e2e8f0',
         flexDirection: 'row',
@@ -325,7 +339,7 @@ const styles = StyleSheet.create({
         alignItems: 'center'
     },
     selectTriggerText: { color: '#1e293b', fontSize: 14, flex: 1, marginRight: 10 },
-    selectTriggerIcon: { color: '#64748b', fontSize: 12 },
+    selectTriggerIcon: { color: '#4B5563', fontSize: 12 },
     schoolListPanel: {
         marginTop: 8,
         backgroundColor: '#ffffff',
@@ -339,12 +353,15 @@ const styles = StyleSheet.create({
         borderBottomColor: '#e2e8f0',
         paddingHorizontal: 12,
         paddingVertical: 10,
+        minHeight: 48,
         color: '#0f172a'
     },
     schoolList: { maxHeight: 220 },
     schoolRow: {
         paddingHorizontal: 12,
         paddingVertical: 11,
+        minHeight: 48,
+        justifyContent: 'center',
         borderBottomWidth: 1,
         borderBottomColor: '#f1f5f9'
     },
@@ -358,6 +375,8 @@ const styles = StyleSheet.create({
         borderRadius: 999,
         paddingHorizontal: 12,
         paddingVertical: 8,
+        minHeight: 48,
+        justifyContent: 'center',
         borderWidth: 1,
         borderColor: '#e2e8f0'
     },
@@ -374,12 +393,14 @@ const styles = StyleSheet.create({
         color: '#0f172a'
     },
     textArea: { minHeight: 120 },
-    inlineError: { color: '#dc2626', fontSize: 12, marginTop: -4, marginBottom: 2 },
+    inlineError: { color: '#B91C1C', fontSize: 12, marginTop: -4, marginBottom: 2 },
     submitButton: {
         marginTop: 10,
         backgroundColor: '#2563eb',
         borderRadius: 14,
         paddingVertical: 14,
+        minHeight: 48,
+        justifyContent: 'center',
         alignItems: 'center'
     },
     submitButtonDisabled: { opacity: 0.7 },

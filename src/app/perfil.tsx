@@ -6,7 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as SecureStore from 'expo-secure-store';
-import { BASE_URL } from '@/services/api';
+import { BASE_URL, readJsonResponse } from '@/services/api';
 
 export default function PerfilScreen() {
     const router = useRouter();
@@ -18,6 +18,7 @@ export default function PerfilScreen() {
     const [novaSenha, setNovaSenha] = useState('');
     const [mostrarSenhaAtual, setMostrarSenhaAtual] = useState(false);
     const [mostrarNovaSenha, setMostrarNovaSenha] = useState(false);
+    const [senhaErros, setSenhaErros] = useState<{ atual?: string; nova?: string }>({});
     const [loading, setLoading] = useState(false);
     const [deleting, setDeleting] = useState(false);
 
@@ -133,13 +134,14 @@ export default function PerfilScreen() {
     };
 
     const handleSalvar = async () => {
-        if (!senhaAtual || !novaSenha) {
-            Alert.alert("Atenção", "Preencha a senha atual e a nova senha.");
-            return;
-        }
+        const nextErrors: { atual?: string; nova?: string } = {};
+        if (!senhaAtual.trim()) nextErrors.atual = '⚠ Preencha a senha atual.';
+        if (!novaSenha.trim()) nextErrors.nova = '⚠ Preencha a nova senha.';
+        if (novaSenha.trim() && novaSenha.length < 6) nextErrors.nova = '⚠ A nova senha deve ter no mínimo 6 caracteres.';
+        setSenhaErros(nextErrors);
 
-        if (novaSenha.length < 6) {
-            Alert.alert("Atenção", "A nova senha deve ter no mínimo 6 caracteres.");
+        if (Object.keys(nextErrors).length > 0) {
+            Alert.alert("Atenção", "Preencha a senha atual e a nova senha.");
             return;
         }
 
@@ -161,13 +163,18 @@ export default function PerfilScreen() {
                 })
             });
 
-            const data = await response.json();
+            const data = await readJsonResponse(response);
 
             if (response.ok) {
                 Alert.alert("Sucesso", "Sua senha foi atualizada!");
                 setSenhaAtual('');
                 setNovaSenha('');
+                setSenhaErros({});
             } else {
+                setSenhaErros((prev) => ({
+                    ...prev,
+                    nova: data.message ? `⚠ ${data.message}` : '⚠ Não foi possível atualizar a senha.',
+                }));
                 Alert.alert("Erro", data.message || "Não foi possível atualizar a senha.");
             }
         } catch (error) {
@@ -216,7 +223,7 @@ export default function PerfilScreen() {
                 Alert.alert("Conta Excluída", "Sua conta foi removida permanentemente.");
                 router.replace('/');
             } else {
-                const data = await response.json().catch(() => ({}));
+                const data = await readJsonResponse(response);
                 Alert.alert("Erro", data.message || "Não foi possível excluir a conta.");
             }
         } catch (error) {
@@ -230,7 +237,12 @@ export default function PerfilScreen() {
     return (
         <SafeAreaView style={styles.container}>
             <View style={styles.header}>
-                <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
+                <TouchableOpacity
+                    onPress={() => router.back()}
+                    style={styles.backButton}
+                    accessibilityRole="button"
+                    accessibilityLabel="Voltar"
+                >
                     <Ionicons name="arrow-back" size={24} color="#1f2937" />
                 </TouchableOpacity>
                 <Text style={styles.headerTitle}>Meu Perfil</Text>
@@ -239,12 +251,21 @@ export default function PerfilScreen() {
 
             <ScrollView contentContainerStyle={styles.scrollContent}>
                 <View style={styles.avatarSection}>
-                    <TouchableOpacity onPress={menuAlterarFoto} style={styles.avatarContainer}>
+                    <TouchableOpacity
+                        onPress={menuAlterarFoto}
+                        style={styles.avatarContainer}
+                        accessibilityRole="button"
+                        accessibilityLabel="Alterar foto de perfil"
+                    >
                         {foto ? (
                             <Image source={{ uri: foto }} style={styles.avatarPlaceholder} />
                         ) : (
-                            <View style={styles.avatarPlaceholder}>
-                                <Ionicons name="person" size={80} color="#9ca3af" />
+                            <View
+                                style={styles.avatarPlaceholder}
+                                accessible={false}
+                                importantForAccessibility="no-hide-descendants"
+                            >
+                                <Ionicons name="person" size={80} color="#6B7280" />
                             </View>
                         )}
                         <View style={styles.editBadge}>
@@ -252,18 +273,36 @@ export default function PerfilScreen() {
                         </View>
                     </TouchableOpacity>
                     <View style={styles.avatarActions}>
-                        <TouchableOpacity style={styles.avatarActionButton} onPress={tirarFoto} activeOpacity={0.8}>
+                        <TouchableOpacity
+                            style={styles.avatarActionButton}
+                            onPress={tirarFoto}
+                            activeOpacity={0.8}
+                            accessibilityRole="button"
+                            accessibilityLabel="Câmera, tirar foto"
+                        >
                             <Ionicons name="camera-outline" size={16} color="#1f2937" />
                             <Text style={styles.avatarActionText}>Câmera</Text>
                         </TouchableOpacity>
-                        <TouchableOpacity style={styles.avatarActionButton} onPress={escolherDaGaleria} activeOpacity={0.8}>
+                        <TouchableOpacity
+                            style={styles.avatarActionButton}
+                            onPress={escolherDaGaleria}
+                            activeOpacity={0.8}
+                            accessibilityRole="button"
+                            accessibilityLabel="Escolher foto de perfil da galeria"
+                        >
                             <Ionicons name="images-outline" size={16} color="#1f2937" />
                             <Text style={styles.avatarActionText}>Galeria</Text>
                         </TouchableOpacity>
                     </View>
                     <Text style={styles.userName}>{nome}</Text>
-                    <View style={styles.roleBadge}>
-                        <Text style={styles.roleText}>{cargo}</Text>
+                    <View style={[
+                        styles.roleBadge,
+                        cargo.toLowerCase() === 'atendente' && styles.roleBadgeAtendente
+                    ]}>
+                        <Text style={[
+                            styles.roleText,
+                            cargo.toLowerCase() === 'atendente' && styles.roleTextAtendente
+                        ]}>{cargo}</Text>
                     </View>
                 </View>
 
@@ -276,13 +315,19 @@ export default function PerfilScreen() {
                         <TextInput
                             style={styles.input}
                             placeholder="Digite sua senha atual"
+                            placeholderTextColor="#4B5563"
                             secureTextEntry={!mostrarSenhaAtual}
                             value={senhaAtual}
-                            onChangeText={setSenhaAtual}
+                            onChangeText={(value) => {
+                                setSenhaAtual(value);
+                                if (senhaErros.atual) setSenhaErros((prev) => ({ ...prev, atual: undefined }));
+                            }}
                         />
                         <TouchableOpacity
                             onPress={() => setMostrarSenhaAtual(!mostrarSenhaAtual)}
                             style={styles.eyeButton}
+                            accessibilityRole="button"
+                            accessibilityLabel={mostrarSenhaAtual ? "Ocultar senha atual" : "Mostrar senha atual"}
                         >
                             <Ionicons
                                 name={mostrarSenhaAtual ? "eye-off-outline" : "eye-outline"}
@@ -291,6 +336,9 @@ export default function PerfilScreen() {
                             />
                         </TouchableOpacity>
                     </View>
+                    {!!senhaErros.atual && (
+                        <Text style={styles.inlineError} accessibilityLiveRegion="polite">{senhaErros.atual}</Text>
+                    )}
 
                     <Text style={styles.label}>Nova Senha</Text>
                     <View style={styles.inputContainer}>
@@ -298,13 +346,19 @@ export default function PerfilScreen() {
                         <TextInput
                             style={styles.input}
                             placeholder="Digite a nova senha"
+                            placeholderTextColor="#4B5563"
                             secureTextEntry={!mostrarNovaSenha}
                             value={novaSenha}
-                            onChangeText={setNovaSenha}
+                            onChangeText={(value) => {
+                                setNovaSenha(value);
+                                if (senhaErros.nova) setSenhaErros((prev) => ({ ...prev, nova: undefined }));
+                            }}
                         />
                         <TouchableOpacity
                             onPress={() => setMostrarNovaSenha(!mostrarNovaSenha)}
                             style={styles.eyeButton}
+                            accessibilityRole="button"
+                            accessibilityLabel={mostrarNovaSenha ? "Ocultar nova senha" : "Mostrar nova senha"}
                         >
                             <Ionicons
                                 name={mostrarNovaSenha ? "eye-off-outline" : "eye-outline"}
@@ -313,6 +367,9 @@ export default function PerfilScreen() {
                             />
                         </TouchableOpacity>
                     </View>
+                    {!!senhaErros.nova && (
+                        <Text style={styles.inlineError} accessibilityLiveRegion="polite">{senhaErros.nova}</Text>
+                    )}
 
                     <TouchableOpacity
                         style={[styles.saveButton, loading && styles.saveButtonDisabled]}
@@ -328,15 +385,17 @@ export default function PerfilScreen() {
                 <View style={styles.dangerSection}>
                     <Text style={styles.dangerTitle}>Privacidade e Conta</Text>
                     <Text style={styles.dangerDescription}>
-                        Seus dados ficam armazenados de forma segura em servidor PostgreSQL. Caso deseje encerrar seu acesso, a exclusão é imediata e irreversível.
+                        Seus dados são guardados com segurança. Se você excluir sua conta, o acesso é encerrado na hora e não dá para desfazer.
                     </Text>
 
                     <TouchableOpacity
                         style={[styles.deleteButton, deleting && styles.deleteButtonDisabled]}
                         onPress={confirmarExclusaoConta}
                         disabled={deleting}
+                        accessibilityRole="button"
+                        accessibilityLabel="Excluir minha conta"
                     >
-                        <Ionicons name="trash-outline" size={18} color="#ef4444" />
+                        <Ionicons name="trash-outline" size={18} color="#B91C1C" />
                         <Text style={styles.deleteButtonText}>
                             {deleting ? 'Excluindo conta...' : 'Excluir minha conta'}
                         </Text>
@@ -364,9 +423,10 @@ const styles = StyleSheet.create({
     },
     backButton: {
         padding: 5,
-        minWidth: 44,
-        minHeight: 44,
+        minWidth: 48,
+        minHeight: 48,
         justifyContent: 'center',
+        alignItems: 'center',
     },
     headerTitle: {
         fontSize: 18,
@@ -425,7 +485,8 @@ const styles = StyleSheet.create({
         paddingHorizontal: 14,
         paddingVertical: 10,
         borderRadius: 16,
-        minHeight: 44,
+        minHeight: 48,
+        minWidth: 48,
     },
     avatarActionText: {
         color: '#1f2937',
@@ -438,11 +499,13 @@ const styles = StyleSheet.create({
         paddingVertical: 4,
         borderRadius: 12,
     },
+    roleBadgeAtendente: { backgroundColor: '#DBEAFE' },
     roleText: {
         color: '#2563eb',
         fontWeight: '600',
         fontSize: 14,
     },
+    roleTextAtendente: { color: '#1D4ED8' },
     section: {
         backgroundColor: '#ffffff',
         borderRadius: 12,
@@ -486,8 +549,8 @@ const styles = StyleSheet.create({
     },
     eyeButton: {
         padding: 10,
-        minWidth: 44,
-        minHeight: 44,
+        minWidth: 48,
+        minHeight: 48,
         justifyContent: 'center',
         alignItems: 'center',
     },
@@ -546,8 +609,9 @@ const styles = StyleSheet.create({
         opacity: 0.6,
     },
     deleteButtonText: {
-        color: '#ef4444',
+        color: '#B91C1C',
         fontSize: 15,
         fontWeight: 'bold',
     },
+    inlineError: { color: '#B91C1C', fontSize: 12, fontWeight: '600', marginTop: 6, marginBottom: 2 },
 });

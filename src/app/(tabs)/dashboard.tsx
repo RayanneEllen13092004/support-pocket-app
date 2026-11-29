@@ -11,6 +11,10 @@ export default function DashboardScreen() {
     const [avatarUri, setAvatarUri] = useState<string | null>(null);
     const hour = new Date().getHours();
     const saudacao = hour < 12 ? 'Bom dia' : hour < 18 ? 'Boa tarde' : 'Boa noite';
+    const chamadosHoje = 30;
+    const chamadosHojeTendencia = '+8% vs ontem';
+    const emAberto = 12;
+    const alertaAberto = 'Atenção ao módulo Notas';
 
     const getAvatarStorageKey = async () => {
         const normalizeStorageSuffix = (value: string) =>
@@ -88,7 +92,13 @@ export default function DashboardScreen() {
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 15 }}>
 
                         {/* Botão de Perfil */}
-                        <TouchableOpacity onPress={irParaPerfil} activeOpacity={0.7} style={styles.profileButton}>
+                        <TouchableOpacity
+                            onPress={irParaPerfil}
+                            activeOpacity={0.7}
+                            style={styles.profileButton}
+                            accessibilityRole="button"
+                            accessibilityLabel="Abrir perfil do usuário"
+                        >
                             {avatarUri ? (
                                 <Image source={{ uri: avatarUri }} style={styles.profileAvatar} />
                             ) : (
@@ -97,7 +107,13 @@ export default function DashboardScreen() {
                         </TouchableOpacity>
 
                         {/* Botão de Logout*/}
-                        <TouchableOpacity onPress={fazerLogout} style={styles.logoutButton} activeOpacity={0.7}>
+                        <TouchableOpacity
+                            onPress={fazerLogout}
+                            style={styles.logoutButton}
+                            activeOpacity={0.7}
+                            accessibilityRole="button"
+                            accessibilityLabel="Sair da conta"
+                        >
                             <Ionicons name="log-out-outline" size={24} color="#ffffff" />
                         </TouchableOpacity>
 
@@ -108,15 +124,33 @@ export default function DashboardScreen() {
 
                 {/* Métricas rápidas no topo */}
                 <View style={styles.topStatsGrid}>
-                    <View style={styles.topStatCard}>
+                    <View
+                        style={styles.topStatCard}
+                        accessible
+                        accessibilityLabel="Hoje: 30"
+                        accessibilityElementsHidden
+                        importantForAccessibility="yes"
+                    >
                         <Text style={styles.topStatLabel}>HOJE</Text>
                         <Text style={styles.topStatValue}>30</Text>
                     </View>
-                    <View style={styles.topStatCard}>
+                    <View
+                        style={styles.topStatCard}
+                        accessible
+                        accessibilityLabel="Abertos: 12"
+                        accessibilityElementsHidden
+                        importantForAccessibility="yes"
+                    >
                         <Text style={styles.topStatLabel}>ABERTOS</Text>
                         <Text style={styles.topStatValue}>12</Text>
                     </View>
-                    <View style={styles.topStatCard}>
+                    <View
+                        style={styles.topStatCard}
+                        accessible
+                        accessibilityLabel="SLA: 92%"
+                        accessibilityElementsHidden
+                        importantForAccessibility="yes"
+                    >
                         <Text style={styles.topStatLabel}>SLA</Text>
                         <Text style={styles.topStatValue}>92%</Text>
                     </View>
@@ -127,16 +161,28 @@ export default function DashboardScreen() {
 
                 {/* Cards de Comparativo */}
                 <View style={styles.rowGrid}>
-                    <View style={styles.card}>
+                    <View
+                        style={styles.card}
+                        accessible
+                        accessibilityLabel={`Chamados hoje: ${chamadosHoje}, ${chamadosHojeTendencia}`}
+                        accessibilityElementsHidden
+                        importantForAccessibility="yes"
+                    >
                         <Text style={styles.cardSubText}>Chamados hoje</Text>
-                        <Text style={styles.cardMainValue}>30</Text>
-                        <Text style={styles.cardTrendPositive}>+8% vs ontem</Text>
+                        <Text style={styles.cardMainValue}>{chamadosHoje}</Text>
+                        <Text style={styles.cardTrendPositive}>{chamadosHojeTendencia}</Text>
                     </View>
 
-                    <View style={styles.card}>
+                    <View
+                        style={styles.card}
+                        accessible
+                        accessibilityLabel={`Em aberto: ${emAberto}, ${alertaAberto}`}
+                        accessibilityElementsHidden
+                        importantForAccessibility="yes"
+                    >
                         <Text style={styles.cardSubText}>Em aberto</Text>
-                        <Text style={styles.cardMainValue}>12</Text>
-                        <Text style={styles.cardTrendWarning}>Atenção ao módulo Notas</Text>
+                        <Text style={styles.cardMainValue}>{emAberto}</Text>
+                        <Text style={styles.cardTrendWarning}>{alertaAberto}</Text>
                     </View>
                 </View>
 
@@ -214,8 +260,8 @@ const styles = StyleSheet.create({
     contentContainer: { paddingBottom: 40 },
     header: { backgroundColor: '#2563eb', paddingTop: 60, paddingHorizontal: 20, paddingBottom: 24, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 },
     headerTopRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-    greeting: { fontSize: 14, color: '#dbeafe' },
-    profileButton: { alignItems: 'center', justifyContent: 'center' },
+    greeting: { fontSize: 14, color: '#FFFFFF' },
+    profileButton: { alignItems: 'center', justifyContent: 'center', width: 48, height: 48 },
     profileAvatar: {
         width: 30,
         height: 30,
@@ -224,27 +270,27 @@ const styles = StyleSheet.create({
         borderColor: 'rgba(255,255,255,0.85)',
         backgroundColor: '#93c5fd'
     },
-    logoutButton: { padding: 6, backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: 8 },
+    logoutButton: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', backgroundColor: '#1D4ED8', borderRadius: 8 },
     title: { fontSize: 28, fontWeight: 'bold', color: '#ffffff', marginTop: 4 },
-    subtitle: { fontSize: 14, color: '#dbeafe', marginTop: 2 },
+    subtitle: { fontSize: 14, color: '#FFFFFF', marginTop: 2 },
     topStatsGrid: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 20, gap: 8 },
-    topStatCard: { flex: 1, backgroundColor: 'rgba(255,255,255,0.15)', borderRadius: 12, padding: 10, alignItems: 'center' },
-    topStatLabel: { fontSize: 10, color: '#dbeafe', fontWeight: 'bold', letterSpacing: 0.5 },
+    topStatCard: { flex: 1, backgroundColor: '#1D4ED8', borderRadius: 12, padding: 10, alignItems: 'center' },
+    topStatLabel: { fontSize: 10, color: '#DBEAFE', fontWeight: 'bold', letterSpacing: 0.5 },
     topStatValue: { fontSize: 18, color: '#ffffff', fontWeight: 'bold', marginTop: 2 },
     body: { padding: 16, gap: 16 },
     rowGrid: { flexDirection: 'row', gap: 12 },
     card: { flex: 1, backgroundColor: '#ffffff', borderRadius: 16, padding: 16, borderWidth: 1, borderColor: '#e2e8f0', shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.05, shadowRadius: 2, elevation: 2 },
     cardSubText: { fontSize: 12, color: '#64748b' },
     cardMainValue: { fontSize: 22, fontWeight: 'bold', color: '#0f172a', marginTop: 4 },
-    cardTrendPositive: { fontSize: 11, color: '#059669', fontWeight: '600', marginTop: 4 },
-    cardTrendWarning: { fontSize: 11, color: '#d97706', fontWeight: '600', marginTop: 4 },
+    cardTrendPositive: { fontSize: 11, color: '#047857', fontWeight: '600', marginTop: 4 },
+    cardTrendWarning: { fontSize: 11, color: '#B45309', fontWeight: '600', marginTop: 4 },
     alertCard: { backgroundColor: '#fffbeb', borderWidth: 1, borderColor: '#fde68a', borderRadius: 16, padding: 16 },
     alertTitle: { fontSize: 14, fontWeight: 'bold', color: '#92400e' },
     alertText: { fontSize: 13, color: '#b45309', marginTop: 4, lineHeight: 18 },
     sectionTitle: { fontSize: 16, fontWeight: 'bold', color: '#0f172a', marginBottom: 12 },
     sectionTitleUppercase: { fontSize: 12, fontWeight: 'bold', color: '#64748b', marginBottom: 12, letterSpacing: 0.5 },
     actionList: { gap: 8 },
-    actionButton: { backgroundColor: '#f1f5f9', borderRadius: 12, paddingVertical: 12, paddingHorizontal: 16, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+    actionButton: { backgroundColor: '#f1f5f9', borderRadius: 12, minHeight: 48, paddingVertical: 12, paddingHorizontal: 16, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
     actionButtonText: { fontSize: 14, fontWeight: '600', color: '#1e293b' },
     progressContainer: { marginBottom: 12 },
     progressHeader: { flexDirection: 'row', justifyContent: 'space-between', fontSize: 13, color: '#475569', marginBottom: 6 },

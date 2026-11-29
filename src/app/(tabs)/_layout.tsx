@@ -10,7 +10,7 @@ export default function TabLayout() {
             <TermsModal />
             <Tabs screenOptions={{
                 tabBarActiveTintColor: '#2563eb',
-                tabBarInactiveTintColor: '#9ca3af',
+                tabBarInactiveTintColor: '#6B7280',
                 headerShown: false,
                 tabBarStyle: {
                     paddingBottom: 5,
@@ -22,6 +22,7 @@ export default function TabLayout() {
                     name="dashboard"
                     options={{
                         title: 'Home',
+                        tabBarAccessibilityLabel: 'Home',
                         tabBarIcon: ({ color }) => <Ionicons name="home-outline" size={24} color={color as string} />,
                     }}
                 />

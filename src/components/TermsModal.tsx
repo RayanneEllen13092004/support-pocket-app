@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Modal, View, Text, TouchableOpacity, StyleSheet, ScrollView, Alert, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as SecureStore from 'expo-secure-store';
-import { BASE_URL } from '@/services/api';
+import { BASE_URL, readJsonResponse } from '@/services/api';
 
 export function TermsModal() {
     const [visible, setVisible] = useState(false);
@@ -26,7 +26,7 @@ export function TermsModal() {
             });
 
             if (response.ok) {
-                const user = await response.json();
+                const user = await readJsonResponse(response);
                 if (!user.terms_accepted_at) {
                     setVisible(true);
                 }
@@ -109,11 +109,16 @@ export function TermsModal() {
                         style={[styles.button, (!accepted || loading) && styles.buttonDisabled]}
                         onPress={handleAceitar}
                         disabled={!accepted || loading}
+                        accessibilityRole="button"
+                        accessibilityState={{ disabled: !accepted || loading }}
                     >
                         {loading ? (
                             <ActivityIndicator color="#ffffff" />
                         ) : (
-                            <Text style={styles.buttonText}>Aceitar e Continuar</Text>
+                            <Text style={[
+                                styles.buttonText,
+                                (!accepted || loading) && styles.buttonTextDisabled
+                            ]}>Aceitar e Continuar</Text>
                         )}
                     </TouchableOpacity>
                 </View>
@@ -172,7 +177,7 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         gap: 10,
         marginBottom: 20,
-        minHeight: 44,
+        minHeight: 48,
     },
     checkboxLabel: {
         flex: 1,
@@ -194,5 +199,8 @@ const styles = StyleSheet.create({
         color: '#ffffff',
         fontSize: 15,
         fontWeight: 'bold',
+    },
+    buttonTextDisabled: {
+        color: '#1E3A8A',
     },
 });
