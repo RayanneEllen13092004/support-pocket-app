@@ -1,5 +1,6 @@
 import React from 'react';
 import { Tabs } from 'expo-router';
+import { Text } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { TermsModal } from '@/components/TermsModal';
@@ -13,10 +14,16 @@ export default function TabLayout() {
                 tabBarInactiveTintColor: '#6B7280',
                 headerShown: false,
                 tabBarStyle: {
-                    paddingBottom: 5,
+                    paddingBottom: 6,
                     paddingTop: 5,
-                    height: 60
-                }
+                    height: 68
+                },
+                tabBarLabel: ({ color, children }) => (
+                    <Text maxFontSizeMultiplier={1.2} numberOfLines={1} adjustsFontSizeToFit
+                          style={{ color, fontSize: 11 }}>
+                        {children}
+                    </Text>
+                ),
             }}>
                 <Tabs.Screen
                     name="dashboard"

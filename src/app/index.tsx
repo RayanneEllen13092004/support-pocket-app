@@ -158,7 +158,11 @@ export default function LoginScreen() {
           </View>
 
           <View style={styles.footer}>
-            <TouchableOpacity>
+            <TouchableOpacity
+                accessibilityRole="button"
+                style={{ minHeight: 48, justifyContent: 'center' }}
+                onPress={() => Alert.alert('Esqueci minha senha', 'Peça uma nova senha ao supervisor da equipe.')}
+            >
               <Text style={styles.forgotPassword}>Esqueci minha senha</Text>
             </TouchableOpacity>
           </View>
